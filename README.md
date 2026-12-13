@@ -4,14 +4,14 @@
 
 A small modular image loading and saving library for C and C++, built around a plain C core with a header-only C++23 wrapper.
 
-**Formats:** PNG (via libpng, optional), JPEG (via libjpeg or libjpeg-turbo, optional) and PNM (PPM/PGM, ASCII `P2`/`P3` and binary `P5`/`P6`).
+**Formats:** PNG (via libpng, optional), JPEG (via libjpeg or libjpeg-turbo, optional), AVIF (via libavif, optional) and PNM (PPM/PGM, ASCII `P2`/`P3` and binary `P5`/`P6`).
 Additional formats can be plugged in at build time with the user-codec hook — see [User-defined codecs](#user-defined-codecs).
 
 ## Features
 
 - **C core, C++ wrapper** — use `mitya/image.h` from C, or `mitya/image.hpp` from C++23 with `std::expected`-based error handling.
 - **Multiple pixel types** — `U8`, `U16`, `U32`, `F32`, `F64`, with automatic conversion on load/save when you request a different type than the file holds.
-- **Formats:** PNG, JPEG, and PNM support in library by default (optional)
+- **Formats:** PNG, JPEG, AVIF, and PNM support in library by default (optional)
 - **Pluggable codecs** — register your own `mitya_codec_t` via one macro define; new formats appear as real enum constants (`MITYA_IMAGE_FORMAT_QOI`, `mitya::Format::QOI`) with LSP completion.
 - **No exceptions in the C core** — error codes throughout; the C++ wrapper converts them to `std::expected`.
 - **Single allocation per image**, owned by the library, freed with `mitya_image_destroy` / RAII in C++.
@@ -23,6 +23,7 @@ Additional formats can be plugged in at build time with the user-codec hook — 
 - A C23-capable C compiler and a C++23-capable C++ compiler (the C++ wrapper needs `std::expected`)
 - libpng, only if `MITYA_ENABLE_PNG` is `ON`
 - libjpeg-turbo (preferred) or libjpeg, only if `MITYA_ENABLE_JPEG` is `ON`
+- libavif, only if `MITYA_ENABLE_AVIF` is `ON`
 - libm (linked automatically on Unix)
 
 ## Building
@@ -41,6 +42,7 @@ If you don't pass `-DCMAKE_BUILD_TYPE`, mitya builds in **Release**. Debug build
 | `MITYA_ENABLE_PNG`          | `OFF`                            | Build the PNG codec (requires libpng)                 |
 | `MITYA_ENABLE_PNM`          | `OFF`                            | Build the PNM (PPM/PGM) codec                         |
 | `MITYA_ENABLE_JPEG`         | `OFF`                            | Build the JPEG codec (requires libjpeg-turbo/libjpeg) |
+| `MITYA_ENABLE_AVIF`         | `OFF`                            | Build the AVIF codec (requires libavif)               |
 | `MITYA_BUILD_EXAMPLES`      | `ON` if top-level, else `OFF`    | Build the example programs                            |
 | `MITYA_USER_CODECS_HEADER`  | empty                            | Header defining `MITYA_USER_CODECS` (see user codecs) |
 
@@ -334,7 +336,7 @@ Row `y` starts at `(uint8_t*)pixels + y * row_stride`. Channels are interleaved
 - `mitya::Image::create(w, h, channels, type)` — create a zeroed image.
 - `image.clone()`, `image.row<T>(y)`, `image.at<T>(x, y, c)`, `image.try_at<T>(x, y, c)` (bounds-checked, returns `nullptr`).
 - `mitya::Image::load(path)` / `load_from_memory(data, size)` — with format auto-detection when omitted.
-- `image.save(path)` — format inferred from the extension (`.png`, `.jpg`, `.jpeg`, `.ppm`, `.pgm`, `.pnm`).
+- `image.save(path)` — format inferred from the extension (`.png`, `.jpg`, `.jpeg`, `.avif`, `.ppm`, `.pgm`, `.pnm`).
 - `image.encode(format)` — return the encoded file as `std::vector<uint8_t>`.
 - `Image::adopt(mitya_image_t&)` / `image.release()` — transfer ownership to or from the C API.
 - `image.crop(p0, p1)`, `image.rotate90(n)`, `image.rotate(opts)`, `image.resize(w, h, interp)`, `image.invert()`, see [Image operations](#image-operations).
@@ -347,9 +349,40 @@ Row `y` starts at `(uint8_t*)pixels + y * row_stride`. Channels are interleaved
 | PNM `P2`/`P5` | grayscale | grayscale | 1 or 2 bytes per sample |
 | PNM `P3`/`P6` | RGB | RGB | 1 or 2 bytes per sample |
 | JPEG | 8-bit, 1 or 3 ch | 8-bit, 1–4 ch | needs `MITYA_ENABLE_JPEG`; alpha is dropped |
+| AVIF | 8/10/12-bit, 1–4 ch | 8-bit, 1–4 ch | needs `MITYA_ENABLE_AVIF`; alpha is preserved |
 | User codecs | via `decode` hook | via `encode` hook | see below |
 
-Only 1- and 3-channel images can be saved as PNM; PNG accepts 1–4 channels (gray, gray+alpha, RGB, RGBA). JPEG accepts 1–4 channels on save, but alpha is discarded (2-channel becomes grayscale, 4-channel becomes RGB); JPEG decoding always produces 1-channel grayscale or 3-channel RGB.
+Only 1- and 3-channel images can be saved as PNM; PNG accepts 1–4 channels (gray, gray+alpha, RGB, RGBA). JPEG accepts 1–4 channels on save, but alpha is discarded (2-channel becomes grayscale, 4-channel becomes RGB); JPEG decoding always produces 1-channel grayscale or 3-channel RGB. AVIF preserves grayscale, grayscale+alpha, RGB, and RGBA; 10/12-bit AVIF files decode to `U16` samples.
+
+### JPEG encoder settings
+
+JPEG encodes with quality 90 by default. The quality is global and applies to subsequent encodes:
+
+```c
+#include "mitya/codecs.h"
+
+mitya_jpeg_options_t opts = {MITYA_JPEG_DEFAULT_QUALITY};
+
+opts.quality = 75; /* 1..100, higher is better */
+mitya_jpeg_set_options(&opts);
+```
+
+### AVIF encoder settings
+
+AVIF encodes with quality 60 and speed 8 by default. Both are global and apply to subsequent encodes:
+
+```c
+#include "mitya/codecs.h"
+
+mitya_avif_options_t opts = {
+    MITYA_AVIF_DEFAULT_QUALITY,
+    MITYA_AVIF_DEFAULT_SPEED,
+};
+
+opts.quality = 75; /* 0..100 */
+opts.speed = 6;    /* 0..10, 10 is fastest */
+mitya_avif_set_options(&opts);
+```
 
 ## User-defined codecs
 

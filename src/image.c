@@ -65,6 +65,9 @@ const mitya_codec_t* const mitya_codecs[] = {
 #ifdef MITYA_ENABLE_JPEG
     [MITYA_IMAGE_FORMAT_JPEG] = &mitya_codec_jpeg,
 #endif
+#ifdef MITYA_ENABLE_AVIF
+    [MITYA_IMAGE_FORMAT_AVIF] = &mitya_codec_avif,
+#endif
 };
 
 #define MITYA_CODEC_COUNT (sizeof(mitya_codecs) / sizeof(mitya_codecs[0]))

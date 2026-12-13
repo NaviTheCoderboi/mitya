@@ -12,9 +12,25 @@
 #include <string.h>
 // clang-format on
 
-#include "mitya/image.h"
+#include "mitya/codecs.h"
 
-#define MITYA_JPEG_QUALITY 90
+static int _mitya_jpeg_quality = MITYA_JPEG_DEFAULT_QUALITY;
+
+void mitya_jpeg_get_options(mitya_jpeg_options_t* options) {
+    if (!options) return;
+
+    options->quality = _mitya_jpeg_quality;
+}
+
+mitya_image_result_t mitya_jpeg_set_options(
+    const mitya_jpeg_options_t* options) {
+    if (!options || options->quality < 1 || options->quality > 100)
+        return MITYA_IMAGE_ERROR_INVALID_ARGUMENT;
+
+    _mitya_jpeg_quality = options->quality;
+
+    return MITYA_IMAGE_SUCCESS;
+}
 
 typedef struct {
     struct jpeg_error_mgr pub;
@@ -199,7 +215,7 @@ static mitya_image_result_t jpeg_encode(const mitya_image_t* image,
     cinfo->in_color_space = (components == 1) ? JCS_GRAYSCALE : JCS_RGB;
 
     jpeg_set_defaults(cinfo);
-    jpeg_set_quality(cinfo, MITYA_JPEG_QUALITY, TRUE);
+    jpeg_set_quality(cinfo, _mitya_jpeg_quality, TRUE);
 
     jpeg_start_compress(cinfo, TRUE);
 

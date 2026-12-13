@@ -61,6 +61,7 @@ enum class Format : int {
     PNG = MITYA_IMAGE_FORMAT_PNG,
     PNM = MITYA_IMAGE_FORMAT_PNM,
     JPEG = MITYA_IMAGE_FORMAT_JPEG,
+    AVIF = MITYA_IMAGE_FORMAT_AVIF,
 
 #ifdef MITYA_USER_CODECS_HEADER
 #define MITYA_X_FORMAT_CLASS(name, symbol) name = MITYA_IMAGE_FORMAT_##name,
@@ -176,6 +177,7 @@ inline Format format_from_path(std::string_view path) noexcept {
         return Format::PNM;
     if (detail::ieq(ext, "jpg") || detail::ieq(ext, "jpeg"))
         return Format::JPEG;
+    if (detail::ieq(ext, "avif")) return Format::AVIF;
 
     return Format::UNKNOWN;
 }
