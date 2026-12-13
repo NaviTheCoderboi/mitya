@@ -34,8 +34,7 @@ int main(void) {
         }
     }
 
-    auto saved = image.save("chessboard.png", mitya::Format::Png);
-
+    auto saved = image.save("chessboard.png", mitya::Format::PNG);
     if (!saved) {
         std::cerr << mitya::to_string(saved.error()) << '\n';
         return 1;

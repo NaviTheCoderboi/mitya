@@ -10,6 +10,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(MITYA_ENABLE_PNG "Enable PNG codec" OFF)
 option(MITYA_ENABLE_PNM "Enable PNM codec" OFF)
+option(MITYA_ENABLE_JPEG "Enable JPEG codec" OFF)
+option(MITYA_ENABLE_ALL "Enable all codecs" OFF)
 option(MITYA_BUILD_EXAMPLES "Build examples" ${PROJECT_IS_TOP_LEVEL})
 
 set(MITYA_USER_CODECS_HEADER "" CACHE STRING
@@ -44,6 +46,12 @@ if(MITYA_USER_CODECS_HEADER)
         MITYA_USER_CODECS_HEADER="${MITYA_USER_CODECS_HEADER}")
 endif()
 
+if(MITYA_ENABLE_ALL)
+    set(MITYA_ENABLE_PNG ON)
+    set(MITYA_ENABLE_PNM ON)
+    set(MITYA_ENABLE_JPEG ON)
+endif()
+
 if(MITYA_ENABLE_PNG)
     find_package(PNG REQUIRED)
     target_sources(mitya PRIVATE src/codec_png.c)
@@ -54,6 +62,25 @@ endif()
 if(MITYA_ENABLE_PNM)
     target_sources(mitya PRIVATE src/codec_pnm.c)
     target_compile_definitions(mitya PRIVATE MITYA_ENABLE_PNM)
+endif()
+
+if(MITYA_ENABLE_JPEG)
+    find_package(libjpeg-turbo QUIET)
+
+    if(TARGET libjpeg-turbo::jpeg)
+        set(MITYA_JPEG_TARGET libjpeg-turbo::jpeg)
+        set(MITYA_JPEG_PROVIDER "libjpeg-turbo")
+    else()
+        find_package(JPEG REQUIRED)
+        set(MITYA_JPEG_TARGET JPEG::JPEG)
+        set(MITYA_JPEG_PROVIDER "libjpeg")
+    endif()
+
+    message(STATUS "mitya: JPEG codec enabled (${MITYA_JPEG_PROVIDER})")
+
+    target_sources(mitya PRIVATE src/codec_jpeg.c)
+    target_compile_definitions(mitya PRIVATE MITYA_ENABLE_JPEG)
+    target_link_libraries(mitya PRIVATE ${MITYA_JPEG_TARGET})
 endif()
 
 if(MITYA_BUILD_EXAMPLES)

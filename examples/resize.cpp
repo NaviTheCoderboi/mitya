@@ -42,7 +42,7 @@ int main(void) {
 
     // resize to less than original size
     auto result2 =
-        image.resize(size / 2, size / 2, mitya::Interpolation::Bilinear);
+        image.resize(size / 2, size / 2, mitya::Interpolation::BILINEAR);
 
     if (!result2) {
         std::cerr << mitya::to_string(result2.error()) << '\n';
@@ -58,7 +58,7 @@ int main(void) {
 
     // resize to more than original size
     auto result3 =
-        image.resize(size * 4, size * 4, mitya::Interpolation::Bilinear);
+        image.resize(size * 4, size * 4, mitya::Interpolation::BILINEAR);
 
     if (!result3) {
         std::cerr << mitya::to_string(result3.error()) << '\n';
@@ -78,7 +78,7 @@ int main(void) {
     }
 
     auto result4 = img2->resize(img2->width() * 4, img2->height() * 4,
-                                mitya::Interpolation::Bilinear);
+                                mitya::Interpolation::BILINEAR);
 
     if (!result4) {
         std::cerr << mitya::to_string(result4.error()) << '\n';

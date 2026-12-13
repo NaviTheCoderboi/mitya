@@ -22,14 +22,14 @@
 namespace mitya {
 
 enum class Result : int {
-    Success = MITYA_IMAGE_SUCCESS,
-    InvalidArgument = MITYA_IMAGE_ERROR_INVALID_ARGUMENT,
-    FileNotFound = MITYA_IMAGE_ERROR_FILE_NOT_FOUND,
-    Io = MITYA_IMAGE_ERROR_IO,
-    DecodeFailed = MITYA_IMAGE_ERROR_DECODE_FAILED,
-    EncodeFailed = MITYA_IMAGE_ERROR_ENCODE_FAILED,
-    OutOfMemory = MITYA_IMAGE_ERROR_OUT_OF_MEMORY,
-    UnsupportedFormat = MITYA_IMAGE_ERROR_UNSUPPORTED_FORMAT
+    SUCCESS = MITYA_IMAGE_SUCCESS,
+    INVALID_ARGUMENT = MITYA_IMAGE_ERROR_INVALID_ARGUMENT,
+    FILE_NOT_FOUND = MITYA_IMAGE_ERROR_FILE_NOT_FOUND,
+    IO = MITYA_IMAGE_ERROR_IO,
+    DECODE_FAILED = MITYA_IMAGE_ERROR_DECODE_FAILED,
+    ENCODE_FAILED = MITYA_IMAGE_ERROR_ENCODE_FAILED,
+    OUT_OF_MEMORY = MITYA_IMAGE_ERROR_OUT_OF_MEMORY,
+    UNSUPPORTED_FORMAT = MITYA_IMAGE_ERROR_UNSUPPORTED_FORMAT
 };
 
 enum class PixelType : int {
@@ -45,8 +45,8 @@ struct Point {
 };
 
 enum class Interpolation : int {
-    Nearest = MITYA_INTERP_NEAREST,
-    Bilinear = MITYA_INTERP_BILINEAR
+    NEAREST = MITYA_INTERP_NEAREST,
+    BILINEAR = MITYA_INTERP_BILINEAR
 };
 
 struct RotateOptions {
@@ -57,9 +57,10 @@ struct RotateOptions {
 };
 
 enum class Format : int {
-    Unknown = MITYA_IMAGE_FORMAT_UNKNOWN,
-    Png = MITYA_IMAGE_FORMAT_PNG,
-    Pnm = MITYA_IMAGE_FORMAT_PNM,
+    UNKNOWN = MITYA_IMAGE_FORMAT_UNKNOWN,
+    PNG = MITYA_IMAGE_FORMAT_PNG,
+    PNM = MITYA_IMAGE_FORMAT_PNM,
+    JPEG = MITYA_IMAGE_FORMAT_JPEG,
 
 #ifdef MITYA_USER_CODECS_HEADER
 #define MITYA_X_FORMAT_CLASS(name, symbol) name = MITYA_IMAGE_FORMAT_##name,
@@ -75,21 +76,21 @@ using Status = std::expected<void, Result>;
 
 inline const char* to_string(Result r) noexcept {
     switch (r) {
-        case Result::Success:
+        case Result::SUCCESS:
             return "success";
-        case Result::InvalidArgument:
+        case Result::INVALID_ARGUMENT:
             return "invalid argument";
-        case Result::FileNotFound:
+        case Result::FILE_NOT_FOUND:
             return "file not found";
-        case Result::Io:
+        case Result::IO:
             return "I/O error";
-        case Result::DecodeFailed:
+        case Result::DECODE_FAILED:
             return "decode failed";
-        case Result::EncodeFailed:
+        case Result::ENCODE_FAILED:
             return "encode failed";
-        case Result::OutOfMemory:
+        case Result::OUT_OF_MEMORY:
             return "out of memory";
-        case Result::UnsupportedFormat:
+        case Result::UNSUPPORTED_FORMAT:
             return "unsupported format";
     }
 
@@ -145,7 +146,7 @@ inline std::unexpected<Result> fail(Result r) noexcept {
 inline Status to_status(mitya_image_result_t c) noexcept {
     Result r = from_c(c);
 
-    if (r == Result::Success) return Status();
+    if (r == Result::SUCCESS) return Status();
 
     return fail(r);
 }
@@ -165,16 +166,18 @@ struct BufferGuard {
 inline Format format_from_path(std::string_view path) noexcept {
     std::size_t dot = path.find_last_of('.');
 
-    if (dot == std::string_view::npos) return Format::Unknown;
+    if (dot == std::string_view::npos) return Format::UNKNOWN;
 
     std::string_view ext = path.substr(dot + 1);
 
-    if (detail::ieq(ext, "png")) return Format::Png;
+    if (detail::ieq(ext, "png")) return Format::PNG;
     if (detail::ieq(ext, "ppm") || detail::ieq(ext, "pgm") ||
         detail::ieq(ext, "pnm"))
-        return Format::Pnm;
+        return Format::PNM;
+    if (detail::ieq(ext, "jpg") || detail::ieq(ext, "jpeg"))
+        return Format::JPEG;
 
-    return Format::Unknown;
+    return Format::UNKNOWN;
 }
 
 class Image {
@@ -202,7 +205,7 @@ class Image {
         Result r = detail::from_c(mitya_image_crop(
             &img_, &out.img_, detail::to_c(p0), detail::to_c(p1)));
 
-        if (r != Result::Success) return detail::fail(r);
+        if (r != Result::SUCCESS) return detail::fail(r);
 
         return Expected<Image>(std::move(out));
     };
@@ -212,7 +215,7 @@ class Image {
         Result r = detail::from_c(
             mitya_image_rotate90(&img_, &out.img_, quarter_turns));
 
-        if (r != Result::Success) return detail::fail(r);
+        if (r != Result::SUCCESS) return detail::fail(r);
 
         return Expected<Image>(std::move(out));
     }
@@ -225,7 +228,7 @@ class Image {
         Result r =
             detail::from_c(mitya_image_rotate(&img_, &out.img_, &options));
 
-        if (r != Result::Success) return detail::fail(r);
+        if (r != Result::SUCCESS) return detail::fail(r);
 
         return Expected<Image>(std::move(out));
     }
@@ -236,7 +239,7 @@ class Image {
         Result r = detail::from_c(
             mitya_image_resize(&img_, &out.img_, w, h, detail::to_c(interp)));
 
-        if (r != Result::Success) return detail::fail(r);
+        if (r != Result::SUCCESS) return detail::fail(r);
 
         return Expected<Image>(std::move(out));
     }
@@ -253,7 +256,7 @@ class Image {
         Result r = detail::from_c(mitya_image_create(
             &img.img_, width, height, channels, detail::to_c(type)));
 
-        if (r != Result::Success) return detail::fail(r);
+        if (r != Result::SUCCESS) return detail::fail(r);
 
         return Expected<Image>(std::move(img));
     }
@@ -272,33 +275,33 @@ class Image {
     }
 
     [[nodiscard]] static Expected<Image> load_from_memory(
-        const void* data, std::size_t size, Format format = Format::Unknown,
+        const void* data, std::size_t size, Format format = Format::UNKNOWN,
         PixelType type = PixelType::U8) noexcept {
         Image img;
 
         Result r = detail::from_c(mitya_image_load_from_buffer(
             &img.img_, data, size, detail::to_c(format), detail::to_c(type)));
 
-        if (r != Result::Success) return detail::fail(r);
+        if (r != Result::SUCCESS) return detail::fail(r);
 
         return Expected<Image>(std::move(img));
     }
 
     [[nodiscard]] static Expected<Image> load_from_memory(
-        const std::vector<std::uint8_t>& bytes, Format format = Format::Unknown,
+        const std::vector<std::uint8_t>& bytes, Format format = Format::UNKNOWN,
         PixelType type = PixelType::U8) noexcept {
         return load_from_memory(bytes.data(), bytes.size(), format, type);
     }
 
     [[nodiscard]] static Expected<Image> load(
-        const std::string& path, Format format = Format::Unknown,
+        const std::string& path, Format format = Format::UNKNOWN,
         PixelType type = PixelType::U8) noexcept {
         Image img;
 
         Result r = detail::from_c(mitya_image_load_from_file(
             &img.img_, path.c_str(), detail::to_c(format), detail::to_c(type)));
 
-        if (r != Result::Success) return detail::fail(r);
+        if (r != Result::SUCCESS) return detail::fail(r);
 
         return Expected<Image>(std::move(img));
     }
@@ -326,7 +329,7 @@ class Image {
         Result r = detail::from_c(mitya_image_save_to_buffer(
             &img_, &buf.ptr, &size, detail::to_c(format), detail::to_c(type)));
 
-        if (r != Result::Success) return detail::fail(r);
+        if (r != Result::SUCCESS) return detail::fail(r);
 
         const std::uint8_t* p = static_cast<const std::uint8_t*>(buf.ptr);
 
@@ -335,7 +338,7 @@ class Image {
             return Expected<std::vector<std::uint8_t>>(std::in_place, p,
                                                        p + size);
         } catch (...) {
-            return detail::fail(Result::OutOfMemory);
+            return detail::fail(Result::OUT_OF_MEMORY);
         }
 #else
         return Expected<std::vector<std::uint8_t>>(std::in_place, p, p + size);

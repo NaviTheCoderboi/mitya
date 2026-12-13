@@ -34,7 +34,7 @@ int main(void) {
         }
     }
 
-    if (auto saveResult = image.save("chessboard.png", mitya::Format::Png);
+    if (auto saveResult = image.save("chessboard.png", mitya::Format::PNG);
         !saveResult) {
         std::cerr << mitya::to_string(saveResult.error()) << '\n';
 
@@ -47,7 +47,7 @@ int main(void) {
         return 1;
     };
 
-    if (auto saveResult = image.save("inverted.png", mitya::Format::Png);
+    if (auto saveResult = image.save("inverted.png", mitya::Format::PNG);
         !saveResult) {
         std::cerr << mitya::to_string(saveResult.error()) << '\n';
 

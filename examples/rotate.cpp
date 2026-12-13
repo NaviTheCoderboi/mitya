@@ -26,7 +26,7 @@ int main(void) {
     // }
 
     auto rotated = image.rotate({.angle_deg = 45.0f,
-                                 .interp = mitya::Interpolation::Bilinear,
+                                 .interp = mitya::Interpolation::BILINEAR,
                                  .expand = true,
                                  .fill = {0, 0, 0, 0}});
 

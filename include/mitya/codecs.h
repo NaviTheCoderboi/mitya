@@ -9,6 +9,7 @@ extern "C" {
 
 extern const mitya_codec_t mitya_codec_png;
 extern const mitya_codec_t mitya_codec_pnm;
+extern const mitya_codec_t mitya_codec_jpeg;
 
 #ifdef __cplusplus
 }

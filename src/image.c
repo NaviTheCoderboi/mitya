@@ -62,6 +62,9 @@ const mitya_codec_t* const mitya_codecs[] = {
 #ifdef MITYA_ENABLE_PNM
     [MITYA_IMAGE_FORMAT_PNM] = &mitya_codec_pnm,
 #endif
+#ifdef MITYA_ENABLE_JPEG
+    [MITYA_IMAGE_FORMAT_JPEG] = &mitya_codec_jpeg,
+#endif
 };
 
 #define MITYA_CODEC_COUNT (sizeof(mitya_codecs) / sizeof(mitya_codecs[0]))
